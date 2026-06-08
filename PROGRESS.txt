@@ -1,0 +1,369 @@
+================================================================================
+E-COMMERCE PRODUCT CATALOG — PHASE PROGRESS
+================================================================================
+
+This file tracks which phases of the 12-phase internship project have been
+completed. Use it to quickly pick up where you left off in the next session.
+
+--------------------------------------------------------------------------------
+PHASE STATUS OVERVIEW
+--------------------------------------------------------------------------------
+  [x] Phase 1  — Project Architecture (folder scaffold)           ✅ DONE
+  [x] Phase 2  — Database Design (Product Model)                  ✅ DONE
+  [x] Phase 3  — Backend REST API                                 ✅ DONE
+  [x] Phase 4  — Image Upload System (Multer + Cloudinary)       ✅ DONE
+  [x] Phase 5  — Cart System (React Context)                      ✅ DONE
+  [x] Phase 6  — Frontend UI (pages + components)                 ✅ DONE
+  [x] Phase 7  — Product Search (real-time, highlight)            ✅ DONE
+  [x] Phase 8  — Category Filter                                  ✅ DONE
+  [x] Phase 9  — Admin CRUD                                       ✅ DONE
+  [x] Phase 10 — Error Handling                                   ✅ DONE
+  [x] Phase 11 — README                                           ✅ DONE
+  [x] Phase 12 — Environment Variables                             ✅ DONE
+
+================================================================================
+PHASE-BY-PHASE DETAIL
+================================================================================
+
+PHASE 1 — Project Architecture                                    ✅ DONE
+  • backend/        (Express + Mongoose skeleton)
+      src/{config, controllers, middleware, models, routes, services, utils}
+      server.js, src/app.js, .env.example, package.json
+  • frontend/       (Vite + React + Tailwind skeleton)
+      src/{components, pages, layouts, services, context, hooks, routes}
+      App.jsx, main.jsx, index.css, .env.example, package.json
+  • Root: .gitignore, .env.example, README.md
+  • git init run; no commits made
+  Verify: cd backend && npm run dev (boots)   ;   cd frontend && npm run build
+
+PHASE 2 — Database Design                                         ✅ DONE
+  • backend/src/config/db.js          — Mongoose connectDB() with fail-fast
+  • backend/src/config/constants.js   — CATEGORIES + PAGINATION_DEFAULTS
+  • backend/src/models/Product.js     — full schema + 4 indexes + pre-validate
+                                          hook (case normalisation) + toJSON
+                                          transform
+  • server.js wires connectDB() before listen()
+  Verify: cd backend && node -e "require('./src/models/Product')"
+
+PHASE 3 — Backend REST API                                        ✅ DONE
+  • src/utils/{ApiError,ApiResponse,asyncHandler}.js
+  • src/services/product.service.js   — list/get/create/update/delete
+                                          + buildFilter() (escaped regex +
+                                          category match)
+                                          + normalisePagination()
+  • src/controllers/product.controller.js
+  • src/middleware/{validate,errorHandler,notFound,upload-stub}.js
+  • src/routes/product.routes.js      — GET/POST/PUT/DELETE /api/products
+                                          + GET /api/products/categories
+  • src/app.js mounts everything; CORS configurable
+  Endpoints:
+    GET    /api/health
+    GET    /api/products?search=&category=&page=&limit=&sort=
+    GET    /api/products/categories
+    GET    /api/products/:id
+    POST   /api/products
+    PUT    /api/products/:id
+    DELETE /api/products/:id
+  Verify: cd backend && npm run test:smoke   (68 / 68 passing)
+
+PHASE 4 — Image Upload System                                     ✅ DONE
+  • src/config/cloudinary.js          — configureCloudinary() (graceful
+                                          warning if creds missing)
+  • src/services/upload.service.js    — uploadToCloudinary() streams a
+                                          Buffer via streamifier, with
+                                          auto-quality + width cap;
+                                          deleteFromCloudinary() is
+                                          best-effort
+  • src/middleware/upload.js          — multer memoryStorage (5 MB cap,
+                                          MIME allowlist) + a
+                                          processProductImage step that
+                                          sets req.body.image
+  • src/routes/product.routes.js      — POST/PUT use uploadProductImage
+  • src/services/product.service.js   — updateProduct and deleteProduct
+                                          fire-and-forget a delete of the
+                                          old Cloudinary asset
+  • scripts/smokeTest.js              — Cloudinary mocked (v2 replaced
+                                          in-memory); covers multipart
+                                          upload, image replacement,
+                                          cleanup
+  Verify: cd backend && npm run test:smoke   (68 / 68 passing, 7 of which
+          are upload-specific)
+
+PHASE 5 — Cart System                                             ✅ DONE
+  • frontend/src/services/storage.js              — safe localStorage
+                                                     wrapper + STORAGE_KEYS
+  • frontend/src/context/cartLogic.js             — pure add/remove/
+                                                     increase/decrease/
+                                                     clear/totalItems/
+                                                     totalPrice/sanitise
+  • frontend/src/context/CartContext.jsx          — useReducer provider
+                                                     with isHydrated flag
+                                                     + localStorage sync
+  • frontend/src/hooks/useCart.js                 — throws if used
+                                                     outside provider
+  • frontend/src/main.jsx                         — wraps <App /> in
+                                                     <CartProvider>
+  • frontend/scripts/cartLogic.test.mjs           — 22 unit tests
+  Verify: cd frontend && npm run test:cart   (22 / 22 passing)
+
+PHASE 6 — Frontend UI                                             ✅ DONE
+  Pages:
+    Home, ProductListing, ProductDetails, Cart, NotFound
+    admin/AdminDashboard, admin/AddProduct, admin/EditProduct
+  Components:
+    Navbar (sticky, mobile menu, live cart badge)
+    Footer, ProductCard, SearchBar, CategoryFilter, CartItem
+    Button, Input, LoadingSpinner, EmptyState, ErrorState
+    ProductForm (shared by Add + Edit)
+    ToastContainer (Phase 9, replaces window.alert)
+    ConfirmDialog (Phase 9, replaces window.confirm)
+    StatCard (Phase 9, admin metric tile)
+  Layouts:
+    MainLayout, AdminLayout
+  Services:
+    api.js (axios instance, normaliseError)
+    productService.js (list/get/getCategories/create/update/remove)
+  Hooks:
+    useDebounce
+  Routes:
+    AppRoutes.jsx (BrowserRouter)
+  Verify: cd frontend && npm run build   (312 kB JS, 20 kB CSS)
+
+PHASE 7 — Product Search                                          ✅ DONE
+  Backend:
+    • service buildFilter() now trims whitespace (no false "0 results")
+    • +7 new smoke test assertions for description match, regex-metachar
+      escaping, whitespace
+  Frontend:
+    • SearchBar polished: 250ms debounce, Esc clears (with focus return),
+      Enter flushes, role=searchbox, aria-label, autoFocus prop
+    • Highlight.jsx + utils/highlight.js — wraps matches in <mark>
+    • ProductCard accepts optional highlightQuery prop
+    • ProductListing: search-aware header ("3 results for 'mouse'"),
+      Clear-filters button in header AND in empty state, requestIdRef
+      race-condition guard
+  Tests:
+    • scripts/highlight.test.mjs — 13 unit tests
+    • package.json: added test:highlight and test scripts
+  Verify: cd backend && npm run test:smoke   (68 / 68)
+          cd frontend && npm test             (22 cart + 13 highlight = 35)
+
+PHASE 8 — Category Filter                                         ✅ DONE
+  Backend:
+    • service.getCategoryStats() — MongoDB aggregation grouped by category;
+      returns 5 entries with zero-counts preserved
+    • GET /api/products/categories/stats endpoint (mounted BEFORE /:id)
+    • +11 new smoke test assertions (empty + populated cases)
+  Frontend:
+    • CategoryFilter rewritten: emoji icons (💻 👕 📚 🎮 👜), count badges,
+      click-active-to-clear toggle, zero-count chips disabled
+    • productService.getCategoryStats()
+    • ProductListing fetches categories + stats in parallel on mount
+  Verify: cd backend && npm run test:smoke   (79 / 79 passing)
+          cd frontend && npm test             (22 cart + 13 highlight = 35)
+
+PHASE 9 — Admin CRUD                                              ✅ DONE
+  Toast system (replaces window.alert):
+    • context/toastContext.js        — raw context object
+    • context/ToastContext.jsx       — <ToastProvider> + addToast with
+                                       auto-dismiss timers, useMemo'd value,
+                                       success/error/info/warning shorthands
+    • hooks/useToast.js              — throws if used outside provider
+    • components/ToastContainer.jsx  — top-right stack, slide-in animation,
+                                       role=status/alert + aria-live
+    • tailwind.config.js             — added slideIn + fadeIn keyframes
+  Confirm dialog (replaces window.confirm):
+    • context/confirmContext.js      — raw context object
+    • context/ConfirmContext.jsx     — <ConfirmProvider> + confirm()
+                                       returns Promise<boolean>; resolve()
+                                       kept on context so the dialog can
+                                       settle from its button handlers
+    • hooks/useConfirm.js            — throws if used outside provider
+    • components/ConfirmDialog.jsx   — modal with backdrop, Esc to cancel,
+                                       danger=red variant
+  StatCard component (admin metric tile):
+    • components/StatCard.jsx        — label/value/icon/hint with 5 tones
+                                       (blue/green/amber/red/gray)
+  ProductForm polish:
+    • Added `serverErrors` (key -> message) and `serverError` (banner)
+      props; server errors merge into field errors and override the
+      local submitError banner
+  AdminDashboard polish:
+    • Added 4-card stats row: Total products / Total stock / Low stock
+      (≤5) / Out of stock — derived from the loaded product list
+    • Replaced window.confirm with useConfirm() (danger variant)
+    • Replaced window.alert with useToast().error
+    • Shows success toast on successful delete
+  AddProduct / EditProduct polish:
+    • Both fire success toasts ("X was created" / "X was updated")
+    • Both surface server-side validation errors inline in the form
+      (serverErrors merged into ProductForm's local errors)
+    • AddProduct now navigates back to /admin on success (was
+      navigating to the edit page)
+  Providers:
+    • main.jsx wraps in <ToastProvider><ConfirmProvider><CartProvider>
+    • App.jsx renders <ToastContainer /> + <ConfirmDialog /> once
+  Verify: cd frontend && npm run build   (319 kB JS — +7 kB for new
+            UI; still well under 500 kB target)
+          cd frontend && npm test         (22 cart + 13 highlight = 35)
+          cd backend  && npm run test:smoke (79 / 79)
+          cd frontend && npm run lint     (0 new errors from Phase 9;
+            8 pre-existing React-19-strictness warnings from earlier
+            phases remain)
+
+PHASE 10 — Error Handling                                         ✅ DONE
+  ErrorBoundary (catch uncaught render errors):
+    • components/ErrorBoundary.jsx    — class component with
+                                       getDerivedStateFromError +
+                                       componentDidCatch. In dev mode
+                                       shows the actual error +
+                                       componentStack in a <details>;
+                                       in production shows a clean
+                                       "Something went wrong" card
+                                       with Reload / Try again /
+                                       Go home buttons. Logs to
+                                       console.error for diagnosis.
+    • main.jsx wraps <App /> in <ErrorBoundary> as the outermost tree
+  Network status detection:
+    • hooks/useNetworkStatus.js       — tracks navigator.onLine via
+                                       online/offline window events.
+                                       Returns { isOnline, wasOffline }
+                                       where wasOffline stays true for
+                                       4s after reconnecting (so a
+                                       "Back online" toast can show).
+    • components/NetworkBanner.jsx   — sticky banner at the top:
+                                       amber "You are offline" while
+                                       disconnected, green "Back online"
+                                       for 4s after reconnecting.
+                                       Renders nothing when online.
+  Global axios error broadcaster:
+    • services/api.js                — added a response interceptor
+                                       that calls all registered
+                                       handlers for:
+                                         - network errors (no response)
+                                         - 5xx server errors
+                                       4xx responses are NOT piped
+                                       through (those are handled
+                                       per-page inline).
+    • registerGlobalErrorHandler(fn) — returns an unsubscribe function;
+                                       handlers are stored in a Set
+                                       so multiple listeners are safe.
+    • components/GlobalErrorListener.jsx — mounts once, registers
+                                       useToast().error in a useEffect
+                                       cleanup pattern.
+  Summary of error surfaces:
+    - Form validation: ProductForm serverErrors + banner (Phase 9)
+    - Page load: LoadingSpinner / ErrorState / EmptyState (Phase 6)
+    - 404: NotFound route
+    - Render crash: ErrorBoundary fallback
+    - Network down: NetworkBanner + global toast
+    - 5xx: global toast (per-page already shows ErrorState)
+    - Confirm: ConfirmDialog (Phase 9)
+    - Inline feedback: ToastContainer (Phase 9)
+  Verify: cd frontend && npm run build   (322 kB JS — +3 kB for error
+            boundary + listener)
+          cd frontend && npm test         (22 cart + 13 highlight = 35)
+          cd backend  && npm run test:smoke (79 / 79)
+          cd frontend && npm run lint     (0 new errors; 8 pre-existing
+            React-19 strictness warnings from earlier phases remain)
+
+PHASE 11 — README                                                 ✅ DONE
+  Root README.md is a full recruiter-ready document:
+    • Table of contents (anchors)
+    • Features (storefront, admin, cross-cutting)
+    • Tech stack table
+    • Folder structure tree (backend + frontend)
+    • Quick Start (prereqs, clone & install, configure, run)
+    • Environment Variables section (table per service)
+    • Getting Cloudinary + Atlas Credentials (step-by-step)
+    • API Endpoints (table with query params, response shape, examples)
+    • Running Tests (backend 79, frontend 35, lint)
+    • Available Scripts (per package)
+    • Project Highlights (architecture decisions worth mentioning)
+    • Roadmap (all 12 phases checked)
+
+PHASE 12 — Environment Variables                                  ✅ DONE
+  backend/.env.example — fully commented:
+    • Server:   PORT, NODE_ENV
+    • Database: MONGODB_URI (with example)
+    • Cloudinary: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
+    • CORS:     CORS_ORIGIN (default http://localhost:5173)
+  frontend/.env.example — fully commented:
+    • VITE_API_BASE_URL (default empty so the Vite proxy is used)
+  Root .env.example — pointer template:
+    • Explains that real env files live in backend/ and frontend/
+    • Points to the two real templates
+    • Notes that .env files are gitignored
+  All env vars are now documented in the README's "Environment
+  Variables" table, and step-by-step instructions for obtaining
+  Cloudinary and Atlas credentials are in the README's
+  "Getting Cloudinary + Atlas Credentials" section.
+
+================================================================================
+HOW TO RESUME
+================================================================================
+
+1. Open this file: PROGRESS.txt
+2. Read the "PHASE STATUS OVERVIEW" at the top to know where you are
+3. Read the corresponding "PHASE N — DETAIL" section for context on what's
+   done and what's left
+4. Ask the assistant: "continue from Phase N" or "go to Phase N+1"
+
+================================================================================
+QUICK COMMANDS
+================================================================================
+
+# Backend
+cd backend
+npm run dev                 # nodemon on :5000
+npm run test:smoke          # 79/79 integration tests
+
+# Frontend
+cd frontend
+npm run dev                 # Vite on :5173 (proxies /api -> :5000)
+npm run build               # production build
+npm test                    # 22 cart + 13 highlight = 35 unit tests
+npm run lint                # eslint (React 19 rules)
+
+# Git
+git status                  # see what's changed
+git log --oneline           # (no commits made yet by the assistant)
+git add -A
+git commit -m "Phase N: short description"
+
+================================================================================
+KEY FILE LOCATIONS
+================================================================================
+
+Backend:
+  Routes:           backend/src/routes/product.routes.js
+  Controllers:      backend/src/controllers/product.controller.js
+  Services:         backend/src/services/{product,upload}.service.js
+  Models:           backend/src/models/Product.js
+  Middleware:       backend/src/middleware/{validate,errorHandler,notFound,upload}.js
+  Utils:            backend/src/utils/{ApiError,ApiResponse,asyncHandler}.js
+  Config:           backend/src/config/{db,cloudinary,constants}.js
+  Smoke test:       backend/scripts/smokeTest.js (79 assertions)
+
+Frontend:
+  Routes:           frontend/src/routes/AppRoutes.jsx
+  Layouts:          frontend/src/layouts/{Main,Admin}Layout.jsx
+  Pages:            frontend/src/pages/{Home,ProductListing,ProductDetails,Cart,NotFound}.jsx
+                    frontend/src/pages/admin/{AdminDashboard,AddProduct,EditProduct}.jsx
+  Components:       frontend/src/components/{Navbar,Footer,ProductCard,SearchBar,
+                    CategoryFilter,CartItem,Button,Input,LoadingSpinner,
+                    EmptyState,ErrorState,Highlight,ProductForm,
+                    ToastContainer,ConfirmDialog,StatCard,
+                    ErrorBoundary,NetworkBanner,
+                    GlobalErrorListener}.jsx
+  Context:          frontend/src/context/{CartContext,cartLogic}.{jsx,js}
+                    frontend/src/context/{ToastContext,toastContext,
+                    ConfirmContext,confirmContext}.{jsx,js}    (Phase 9)
+  Hooks:            frontend/src/hooks/{useCart,useDebounce}.js
+                    frontend/src/hooks/{useToast,useConfirm}.js   (Phase 9)
+                    frontend/src/hooks/{useNetworkStatus}.js     (Phase 10)
+  Services:         frontend/src/services/{api,productService,storage}.js
+  Utils:            frontend/src/utils/highlight.js
+  Tests:            frontend/scripts/{cartLogic,highlight}.test.mjs
+
+================================================================================
